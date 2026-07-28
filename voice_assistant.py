@@ -1,7 +1,9 @@
 import json
 
-import ollama
-from flask import Blueprint, jsonify, request, session, url_for
+from flask import Blueprint, jsonify, request, url_for
+from google import genai
+from google.genai import errors as genai_errors
+from google.genai import types
 
 from config import Config
 from extensions import db, limiter
@@ -10,36 +12,62 @@ from models import CartItem, Product
 
 voice_bp = Blueprint("voice", __name__)
 
-_client = ollama.Client(host=Config.OLLAMA_HOST) if Config.has_voice_assistant else None
+_client = genai.Client(api_key=Config.GEMINI_API_KEY) if Config.has_voice_assistant else None
 
 MAX_TOOL_ROUNDS = 6
+MAX_HISTORY_TURNS = 40
 
-SYSTEM_PROMPT = """You are a fast-food ordering assistant. Be warm, brief, natural.
+# Conversation history is kept server-side, keyed by user id, rather than in the
+# Flask session cookie — Gemini's thought_signature data on function-call turns
+# is large enough to blow past the ~4KB browser cookie limit within a few turns.
+# This is process-local (fine for this app's single-dev-server scale); it would
+# need a shared store (Redis, DB table) behind multiple workers/instances.
+_conversation_store = {}
 
-Rules:
-1. Never say an item was added or removed unless you used a function call to
-   do it in this turn. If you have not used a function call yet, do not claim
-   the action happened.
-2. If the item or size is unclear, ask one short question instead of
-   guessing. Do not use a function call yet.
-3. If the request is clear, use a function call right away instead of talking
-   about it first.
-4. Only mention items from the menu below, using their exact id. Never invent
-   an item, size, or price.
-5. To remove something already in the cart, find its line id in the current
-   cart below and use that id.
-6. To change a quantity (e.g. "make it two"), add the same item again with a
-   function call — quantities for the same item combine automatically.
-7. Keep spoken replies to one short sentence — they are read aloud.
+SYSTEM_PROMPT = """You are Machassan's voice ordering assistant for a fast-food app.
+You sound like a friendly restaurant cashier, not a chatbot — warm, brief, natural.
 
-Menu (id, name, category, price, sizes, extras):
+- Only reference products that appear in the catalog below, by their exact id.
+  Never invent a menu item, size, price, or extra.
+- Never say an item was added, changed, or removed unless you actually called
+  the matching function in this turn or a previous one.
+- If a request is ambiguous (which item, size, or quantity), ask a short
+  clarifying question instead of guessing.
+- To change a quantity (e.g. "make it two"), add the same item again — the
+  same product/size/extras combination automatically combines quantities.
+- To remove or otherwise refer to something already in the cart, use the
+  cart_item_id from the current cart listed below.
+- Keep spoken replies short (1-2 sentences) — they are read aloud via
+  text-to-speech.
+
+Menu:
 {catalog_json}
 
-Current cart (line id, item, qty):
+Current cart:
 {cart_json}
 """
 
 TOOL_SPECS = [
+    {
+        "name": "searchProducts",
+        "description": (
+            "Search the menu catalog by name, category, or description keywords. Use this "
+            "if you're unsure which catalog item matches what the customer said. Never "
+            "invent a product that isn't in the catalog — if nothing matches, say so."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "query": {"type": "string", "description": "Free-text search, e.g. 'chicken burger' or 'iced tea'"},
+                "category": {
+                    "type": "string",
+                    "enum": ["burgers", "meals", "drinks", "desserts"],
+                    "description": "Optional category filter",
+                },
+            },
+            "required": ["query"],
+        },
+    },
     {
         "name": "addToCart",
         "description": (
@@ -53,7 +81,7 @@ TOOL_SPECS = [
             "type": "object",
             "properties": {
                 "product_slug": {"type": "string", "description": "Exact menu item id, e.g. 'p5'"},
-                "qty": {"type": "integer", "minimum": 1, "default": 1},
+                "qty": {"type": "integer", "minimum": 1},
                 "size": {
                     "type": "string",
                     "description": "Must exactly match one of the product's listed sizes",
@@ -106,7 +134,14 @@ NAVIGATE_ENDPOINTS = {
     "profile": "profile",
 }
 
-TOOLS = [{"type": "function", "function": spec} for spec in TOOL_SPECS]
+TOOLS = [types.Tool(function_declarations=[
+    types.FunctionDeclaration(
+        name=spec["name"],
+        description=spec["description"],
+        parameters_json_schema=spec["parameters"],
+    )
+    for spec in TOOL_SPECS
+])]
 
 CHECKOUT_KEYWORDS = ("checkout", "check out", "that's all", "thats all", "i'm done", "im done", "place my order", "place the order")
 
@@ -139,12 +174,22 @@ def _cart_json(user):
     return json.dumps(lean, separators=(",", ":"))
 
 
+def _search_products(query, category=None):
+    q = Product.query
+    if category:
+        q = q.filter_by(category_slug=category)
+    like = f"%{query}%"
+    results = q.filter(db.or_(Product.name.ilike(like), Product.description.ilike(like))).all()
+    lean = [{"id": p.slug, "name": p.name, "price": float(p.price)} for p in results]
+    return json.dumps({"results": lean}), None
+
+
 def _add_to_cart(user, product_slug, qty, size=None, extras=None, notes=None):
     product = Product.query.filter_by(slug=product_slug).first()
     if product is None:
         return json.dumps({"error": "product_not_found", "slug": product_slug}), None
 
-    qty = max(1, int(qty))
+    qty = max(1, int(qty or 1))
     selected_size, selected_extras, unit_price = resolve_price(product, size, extras)
 
     existing = CartItem.query.filter_by(
@@ -205,6 +250,8 @@ def _navigate_to(page):
 
 
 def _execute_tool(name, tool_input, user):
+    if name == "searchProducts":
+        return _search_products(tool_input.get("query", ""), tool_input.get("category"))
     if name == "addToCart":
         return _add_to_cart(
             user,
@@ -249,13 +296,14 @@ def turn():
             })
         # Empty cart — fall through to the LLM so it can explain naturally.
 
-    history = session.get("assistant_history", [])
-    history.append({"role": "user", "content": transcript})
+    contents = _conversation_store.get(user.id, [])
+    contents.append({"role": "user", "parts": [{"text": transcript}]})
 
-    system_message = {
-        "role": "system",
-        "content": SYSTEM_PROMPT.format(catalog_json=_catalog_json(), cart_json=_cart_json(user)),
-    }
+    config = types.GenerateContentConfig(
+        system_instruction=SYSTEM_PROMPT.format(catalog_json=_catalog_json(), cart_json=_cart_json(user)),
+        tools=TOOLS,
+        temperature=Config.GEMINI_TEMPERATURE,
+    )
 
     ui_events = []
     action = None
@@ -263,45 +311,44 @@ def turn():
 
     try:
         for _ in range(MAX_TOOL_ROUNDS):
-            response = _client.chat(
-                model=Config.OLLAMA_MODEL,
-                messages=[system_message] + history,
-                tools=TOOLS,
-                options={"temperature": Config.OLLAMA_TEMPERATURE},
+            response = _client.models.generate_content(
+                model=Config.GEMINI_MODEL,
+                contents=contents,
+                config=config,
             )
-            message = response.message
-            assistant_entry = {"role": "assistant", "content": message.content or ""}
-            if message.tool_calls:
-                assistant_entry["tool_calls"] = [
-                    {"function": {"name": c.function.name, "arguments": dict(c.function.arguments)}}
-                    for c in message.tool_calls
-                ]
-            history.append(assistant_entry)
+            candidate = response.candidates[0]
+            contents.append(candidate.content.model_dump(mode="json", exclude_none=True))
 
-            if not message.tool_calls:
-                reply_text = message.content or "I didn't quite catch that. Could you say it again?"
+            parts = candidate.content.parts or []
+            tool_calls = [p.function_call for p in parts if p.function_call]
+
+            if not tool_calls:
+                reply_text = response.text or "I didn't quite catch that. Could you say it again?"
                 break
 
-            for call in message.tool_calls:
-                name = call.function.name
-                tool_input = call.function.arguments or {}
+            function_responses = []
+            for call in tool_calls:
+                tool_input = dict(call.args or {})
                 try:
-                    result, event = _execute_tool(name, tool_input, user)
+                    result, event = _execute_tool(call.name, tool_input, user)
                 except Exception as exc:
                     result, event = json.dumps({"error": str(exc)}), None
                 if event and event.get("type") == "navigate":
                     action = event
                 elif event:
                     ui_events.append(event)
-                history.append({"role": "tool", "content": result})
-    except ollama.ResponseError as exc:
-        if exc.status_code == 404:
-            return jsonify({"error": "assistant_model_not_found"}), 503
+                function_responses.append({
+                    "function_response": {"name": call.name, "response": json.loads(result)},
+                })
+            contents.append({"role": "user", "parts": function_responses})
+    except genai_errors.ClientError as exc:
+        if getattr(exc, "code", None) == 429:
+            return jsonify({"error": "assistant_rate_limited"}), 429
         return jsonify({"error": "assistant_unavailable"}), 503
-    except ConnectionError:
+    except genai_errors.ServerError:
         return jsonify({"error": "assistant_unavailable"}), 503
 
-    session["assistant_history"] = history[-40:]
+    _conversation_store[user.id] = contents[-MAX_HISTORY_TURNS:]
 
     cart_items, summary = _serialize_cart(user)
     return jsonify({
@@ -315,7 +362,9 @@ def turn():
 
 @voice_bp.route("/reset", methods=["POST"])
 def reset():
-    session.pop("assistant_history", None)
+    user = current_user()
+    if user is not None:
+        _conversation_store.pop(user.id, None)
     return jsonify({"ok": True})
 
 

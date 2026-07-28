@@ -37,12 +37,12 @@ class Config:
     DELIVERY_FEE = float(os.environ.get("DELIVERY_FEE", "2.99"))
     TAX_RATE = float(os.environ.get("TAX_RATE", "0.08"))
 
-    OLLAMA_HOST = os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434")
-    OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "qwen2.5:3b")
-    OLLAMA_TEMPERATURE = float(os.environ.get("OLLAMA_TEMPERATURE", "0.1"))
+    GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
+    GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-flash-lite-latest")
+    GEMINI_TEMPERATURE = float(os.environ.get("GEMINI_TEMPERATURE", "0.2"))
     VOICE_ASSISTANT_ENABLED = os.environ.get("VOICE_ASSISTANT_ENABLED", "true").lower() not in ("false", "0", "")
 
     has_sms = bool(TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN and TWILIO_FROM_NUMBER)
     has_email = bool(SMTP_HOST and SMTP_USERNAME and SMTP_PASSWORD and SMTP_FROM_EMAIL)
     has_firebase_phone_auth = bool(FIREBASE_API_KEY and FIREBASE_PROJECT_ID and FIREBASE_APP_ID)
-    has_voice_assistant = VOICE_ASSISTANT_ENABLED
+    has_voice_assistant = bool(GEMINI_API_KEY) and VOICE_ASSISTANT_ENABLED
