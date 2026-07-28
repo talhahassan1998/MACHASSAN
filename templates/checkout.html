@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% import "partials/order_summary.html" as order_summary %}
+{% import "partials/_macros.html" as ui %}
+{% block title %}Checkout — Machassan{% endblock %}
+
+{% block content %}
+<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+  <h1 class="text-3xl md:text-4xl font-bold text-gray-900 mb-8">Checkout</h1>
+
+  {% if error %}
+  <div class="mb-6 rounded-2xl bg-red-50 border border-red-200 text-red-700 px-4 py-3 text-sm">{{ error }}</div>
+  {% endif %}
+
+  <form action="{{ url_for('place_order') }}" method="post" class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+    <div class="lg:col-span-2 space-y-10 order-2 lg:order-1">
+
+      <div>
+        <h2 class="text-lg font-bold text-gray-900 mb-4">Delivery Details</h2>
+        <div class="space-y-4">
+          {{ ui.text_input("name", "Full name", placeholder="Your name", value=user.name) }}
+          {{ ui.textarea_input("address", "Delivery address", placeholder="House, street, city", value=user.address) }}
+          {{ ui.text_input("phone", "Phone number", type="tel", placeholder="+92 300 1234567", value=user.phone) }}
+          {{ ui.text_input("email", "Email address", type="email", placeholder="you@example.com", value=user.email) }}
+        </div>
+      </div>
+
+      <div>
+        <h2 class="text-lg font-bold text-gray-900 mb-4">Payment Method</h2>
+        <div class="space-y-3">
+          <label class="flex items-center gap-3 rounded-2xl border-2 border-gray-200 px-4 py-4 cursor-pointer peer-check-card has-[:checked]:border-machassan-red">
+            <input type="radio" name="payment" value="cod" class="w-4 h-4 text-machassan-red focus:ring-machassan-red" checked>
+            <span class="font-medium text-gray-900">Cash on Delivery</span>
+          </label>
+          <label class="flex items-center gap-3 rounded-2xl border-2 border-gray-200 px-4 py-4 cursor-pointer has-[:checked]:border-machassan-red">
+            <input type="radio" name="payment" value="card" class="w-4 h-4 text-machassan-red focus:ring-machassan-red">
+            <span class="font-medium text-gray-900">Credit / Debit Card</span>
+          </label>
+          <label class="flex items-center gap-3 rounded-2xl border-2 border-gray-200 px-4 py-4 cursor-pointer has-[:checked]:border-machassan-red">
+            <input type="radio" name="payment" value="wallet" class="w-4 h-4 text-machassan-red focus:ring-machassan-red">
+            <span class="font-medium text-gray-900">Wallet</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="order-1 lg:order-2">
+      {{ order_summary.render(summary, show_button=False) }}
+      <button type="submit"
+              class="mt-4 w-full inline-flex items-center justify-center rounded-full bg-machassan-red text-white font-semibold px-6 py-4 hover:bg-red-700 transition-colors shadow-md hover:shadow-lg">
+        Place Order
+      </button>
+    </div>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 400">
+  <defs>
+    <linearGradient id="gd1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#C1121F"/>
+      <stop offset="100%" stop-color="#7a0c14"/>
+    </linearGradient>
+  </defs>
+  <rect width="500" height="400" fill="url(#gd1)"/>
+  <text x="50%" y="54%" font-size="140" text-anchor="middle" dominant-baseline="middle">🍔</text>
+</svg>

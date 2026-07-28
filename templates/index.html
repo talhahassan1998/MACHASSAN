@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% import "partials/product_card.html" as product_card %}
+{% import "partials/category_card.html" as category_card %}
+{% import "partials/deal_card.html" as deal_card %}
+{% import "partials/_macros.html" as ui %}
+
+{% block content %}
+
+<section class="rounded-b-4xl" style="background: radial-gradient(circle at 15% 15%, rgba(252,163,17,0.25), transparent 55%), radial-gradient(circle at 85% 85%, rgba(193,18,31,0.15), transparent 55%), linear-gradient(160deg, #FFF8EE 0%, #F5F5F5 55%, #FCE9D8 100%);">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+      <div>
+        <span class="inline-block bg-gray-900/10 text-gray-900 text-xs font-semibold uppercase tracking-wide px-4 py-2 rounded-full">Now serving daily</span>
+        <h1 class="text-4xl md:text-6xl font-extrabold text-gray-900 mt-6 leading-tight">
+          Bold flavor.<br>
+          <span class="text-machassan-red">Modern craft.</span>
+        </h1>
+        <p class="text-gray-600 mt-6 max-w-md leading-relaxed">
+          A new breed of fast food. Hand-crafted burgers, crispy chicken, and drinks —
+          delivered hot, fast, and fresh to your door.
+        </p>
+        <div class="flex flex-wrap gap-4 mt-8">
+          {{ ui.button("Order Now", url_for('menu'), variant="primary") }}
+          {{ ui.button("View Menu", url_for('menu'), variant="secondary-light") }}
+        </div>
+        <div class="flex gap-8 mt-10">
+          <div>
+            <p class="text-2xl font-bold text-gray-900">15 min</p>
+            <p class="text-sm text-gray-500">avg delivery</p>
+          </div>
+          <div>
+            <p class="text-2xl font-bold text-gray-900">4.9 <span class="text-machassan-yellow">&#9733;</span></p>
+            <p class="text-sm text-gray-500">customer rating</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="relative">
+        <img src="https://images.unsplash.com/photo-1553979459-d2229ba7433b?w=900&h=900&fit=crop&q=80" alt="Machassan signature burger"
+             class="w-full aspect-square object-cover rounded-3xl shadow-2xl">
+        <div class="absolute -bottom-6 -left-6 bg-white rounded-2xl shadow-xl p-4 flex items-center gap-3 animate-float">
+          <span class="text-2xl">&#11088;</span>
+          <div>
+            <p class="font-bold text-gray-900 leading-tight">4.9 / 5</p>
+            <p class="text-xs text-gray-500">2,300+ reviews</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="deals" class="bg-machassan-light">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+    <div class="flex items-center justify-between mb-8">
+      <h2 class="text-3xl md:text-4xl font-bold text-gray-900">This week's tastiest</h2>
+      <a href="{{ url_for('menu') }}" class="text-sm font-semibold text-machassan-red hover:underline">See all</a>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      {% for deal in deals %}
+        {{ deal_card.render(deal) }}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="bg-white">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+    <h2 class="text-3xl md:text-4xl font-bold text-gray-900 mb-8">Categories</h2>
+    <div class="flex md:flex-wrap gap-4 overflow-x-auto scrollbar-none snap-x pb-2 md:pb-0">
+      {% for category in categories %}
+        {{ category_card.render(category) }}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="bg-white">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
+    <h2 class="text-3xl md:text-4xl font-bold text-gray-900 mb-8">Loved by everyone</h2>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      {% for product in products %}
+        {{ product_card.render(product) }}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
+  <div class="rounded-4xl p-10 md:p-16" style="background: radial-gradient(circle at 15% 15%, rgba(252,163,17,0.25), transparent 55%), radial-gradient(circle at 85% 85%, rgba(193,18,31,0.15), transparent 55%), linear-gradient(160deg, #FFF8EE 0%, #F5F5F5 55%, #FCE9D8 100%);">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
+      <div>
+        <h2 class="text-3xl md:text-4xl font-bold text-gray-900">Get 20% off your first order</h2>
+        <p class="text-gray-600 mt-4 max-w-md leading-relaxed">
+          Download the app, sign up in seconds, and unlock member-only rewards on every order.
+        </p>
+        <div class="flex flex-wrap gap-4 mt-8">
+          {{ ui.button("App Store", "#", variant="outline-pill-light") }}
+          {{ ui.button("Google Play", "#", variant="outline-pill-light") }}
+        </div>
+      </div>
+      <div class="flex justify-center lg:justify-end">
+        <img src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=500&h=500&fit=crop&q=80" alt="Machassan app promo"
+             class="w-64 h-64 object-cover rounded-3xl shadow-2xl">
+      </div>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

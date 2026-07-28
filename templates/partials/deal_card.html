@@ -1,0 +1,15 @@
+{% macro render(deal) %}
+<div class="rounded-3xl {{ deal.classes }} p-8 flex flex-col justify-between min-h-[220px] shadow-md hover:shadow-xl transition-shadow">
+  <div>
+    <p class="text-xs font-semibold uppercase tracking-wide opacity-80">{{ deal.eyebrow }}</p>
+    <h3 class="text-2xl font-bold mt-2">{{ deal.title }}</h3>
+    <p class="text-xl font-bold mt-3">${{ "%.2f"|format(deal.price) }}</p>
+  </div>
+  <a href="{{ url_for('menu') }}" class="inline-flex items-center gap-1 font-semibold mt-6 hover:gap-2 transition-all">
+    Order deal
+    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3" />
+    </svg>
+  </a>
+</div>
+{% endmacro %}

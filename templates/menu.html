@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% import "partials/product_card.html" as product_card %}
+{% block title %}Menu — Machassan{% endblock %}
+
+{% block content %}
+
+<section class="bg-machassan-light">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <h1 class="text-3xl md:text-4xl font-bold text-gray-900">Our Menu</h1>
+    <p class="text-gray-600 mt-2">Freshly made, every single time.</p>
+  </div>
+</section>
+
+<div class="sticky top-[73px] z-30 bg-white border-b border-gray-100">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex gap-3 overflow-x-auto scrollbar-none py-4">
+      <button data-category-tab="all" class="shrink-0 rounded-full px-5 py-2.5 text-sm font-semibold bg-machassan-red text-white transition-colors">All</button>
+      {% for category in categories %}
+      <button data-category-tab="{{ category.id }}" id="{{ category.id }}" class="shrink-0 rounded-full px-5 py-2.5 text-sm font-semibold bg-white text-gray-700 border hover:border-machassan-red transition-colors">
+        {{ category.icon }} {{ category.name }}
+      </button>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+    {% for product in products %}
+      {{ product_card.render(product) }}
+    {% endfor %}
+  </div>
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/menu-filter.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign in — Machassan</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'machassan-red': '#C1121F',
+            'machassan-yellow': '#FCA311',
+            'machassan-dark': '#111111',
+            'machassan-light': '#F5F5F5',
+          },
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          borderRadius: { '4xl': '2rem' },
+        },
+      },
+    };
+  </script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/custom.css') }}">
+  {% if google_oauth_client_id %}
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  {% endif %}
+  {% if has_firebase_phone_auth %}
+  <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+  {% endif %}
+</head>
+<body class="text-gray-900 font-sans antialiased min-h-screen flex items-center justify-center p-4" style="background: radial-gradient(circle at 15% 15%, rgba(252,163,17,0.25), transparent 55%), radial-gradient(circle at 85% 85%, rgba(193,18,31,0.15), transparent 55%), linear-gradient(160deg, #FFF8EE 0%, #F5F5F5 55%, #FCE9D8 100%);">
+
+  <div id="page-loader" class="page-loader" data-state="visible" aria-hidden="true">
+    <div class="page-loader-mark"></div>
+  </div>
+
+  <div class="w-full max-w-md bg-white text-gray-900 rounded-4xl shadow-2xl p-8 sm:p-10">
+    <div class="flex items-center gap-2.5 mb-8">
+      <img src="{{ url_for('static', filename='img/icons/logo-mark.svg') }}" alt="Machassan logo" class="w-9 h-9">
+      <span class="text-xl font-bold text-gray-900">Machassan</span>
+    </div>
+
+    <h1 class="text-2xl sm:text-3xl font-bold text-gray-900">Sign in to continue</h1>
+    <p class="text-gray-500 mt-2">Order from your favorite spot in seconds.</p>
+
+    {% if error %}
+    <div class="mt-4 rounded-2xl bg-red-50 border border-red-200 text-machassan-red text-sm px-4 py-3">{{ error }}</div>
+    {% endif %}
+
+    <div class="mt-6">
+      {% if google_oauth_client_id %}
+      <div id="g_id_onload"
+           data-client_id="{{ google_oauth_client_id }}"
+           data-context="signin"
+           data-ux_mode="popup"
+           data-callback="handleGoogleCredential"
+           data-auto_prompt="false">
+      </div>
+      <div class="g_id_signin flex justify-center" data-type="standard" data-shape="pill" data-theme="outline" data-text="continue_with" data-size="large" data-width="320"></div>
+      {% else %}
+      <button type="button" disabled class="w-full inline-flex items-center justify-center gap-3 rounded-full border-2 border-gray-200 text-gray-400 font-semibold px-6 py-3 cursor-not-allowed">
+        Continue with Google (not configured)
+      </button>
+      {% endif %}
+
+      <form id="google-credential-form" method="post" action="{{ url_for('auth_google') }}" class="hidden">
+        <input type="hidden" name="credential" id="google-credential-input">
+      </form>
+    </div>
+
+    <div class="flex items-center gap-3 my-6">
+      <div class="flex-1 h-px bg-gray-200"></div>
+      <span class="text-xs text-gray-400 font-medium">OR</span>
+      <div class="flex-1 h-px bg-gray-200"></div>
+    </div>
+
+    <div class="flex rounded-full bg-machassan-light p-1 mb-6">
+      <button type="button" data-tab="phone" class="auth-tab flex-1 rounded-full px-4 py-2.5 text-sm font-semibold bg-white shadow-sm text-gray-900 transition-colors">Phone</button>
+      <button type="button" data-tab="email" class="auth-tab flex-1 rounded-full px-4 py-2.5 text-sm font-semibold text-gray-500 transition-colors">Email</button>
+    </div>
+
+    <div id="phone-form" class="auth-panel space-y-4">
+      {% if has_firebase_phone_auth %}
+      <div id="phone-step-details">
+        <div class="space-y-4">
+          <div>
+            <label for="phone" class="block text-sm font-medium text-gray-700 mb-1.5">Phone number</label>
+            <input type="tel" id="phone" placeholder="+92 300 1234567" required
+                   class="w-full rounded-2xl border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-machassan-red focus:border-transparent transition-shadow">
+          </div>
+          <div>
+            <label for="phone-name" class="block text-sm font-medium text-gray-700 mb-1.5">Full name</label>
+            <input type="text" id="phone-name" placeholder="Your name" required
+                   class="w-full rounded-2xl border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-machassan-red focus:border-transparent transition-shadow">
+          </div>
+          <div>
+            <label for="phone-address" class="block text-sm font-medium text-gray-700 mb-1.5">Delivery address</label>
+            <textarea id="phone-address" rows="2" placeholder="House, street, city" required
+                   class="w-full rounded-2xl border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-machassan-red focus:border-transparent transition-shadow resize-none"></textarea>
+          </div>
+          <div id="phone-recaptcha-container"></div>
+          <button type="button" id="phone-send-otp-btn" class="w-full inline-flex items-center justify-center rounded-full bg-machassan-red text-white font-semibold px-6 py-3.5 hover:bg-red-700 transition-colors shadow-md hover:shadow-lg">
+            Send OTP
+          </button>
+        </div>
+      </div>
+
+      <div id="phone-step-code" class="hidden space-y-4">
+        <p class="text-sm text-gray-500">Enter the 6-digit code sent to <span id="phone-code-target" class="font-semibold text-gray-900"></span>.</p>
+        <div class="flex justify-center gap-2 sm:gap-3">
+          {% for i in range(6) %}
+          <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1"
+                 class="phone-otp-digit w-11 h-13 sm:w-12 sm:h-14 text-center text-xl font-bold rounded-2xl border-2 border-gray-200 focus:outline-none focus:ring-2 focus:ring-machassan-red focus:border-transparent transition-shadow">
+          {% endfor %}
+        </div>
+        <button type="button" id="phone-verify-btn" class="w-full inline-flex items-center justify-center rounded-full bg-machassan-red text-white font-semibold px-6 py-3.5 hover:bg-red-700 transition-colors shadow-md hover:shadow-lg">
+          Verify &amp; continue
+        </button>
+        <button type="button" id="phone-back-btn" class="w-full text-sm text-gray-500 hover:text-gray-900 transition-colors">
+          &larr; Use a different number
+        </button>
+      </div>
+
+      <form id="phone-verified-form" method="post" action="{{ url_for('auth_firebase_phone') }}" class="hidden">
+        <input type="hidden" name="id_token" id="phone-id-token-input">
+        <input type="hidden" name="name" id="phone-name-input">
+        <input type="hidden" name="address" id="phone-address-input">
+      </form>
+      {% else %}
+      <p class="text-sm text-gray-500 text-center py-4">Phone sign-in isn't configured right now. Please use email or Google instead.</p>
+      {% endif %}
+    </div>
+
+    <form method="post" action="{{ url_for('auth') }}" id="email-form" class="auth-panel space-y-4 hidden">
+      <input type="hidden" name="method" value="email">
+      <div>
+        <label for="email" class="block text-sm font-medium text-gray-700 mb-1.5">Email address</label>
+        <input type="email" id="email" name="email" placeholder="you@example.com" required
+               class="w-full rounded-2xl border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-machassan-red focus:border-transparent transition-shadow">
+      </div>
+      <div>
+        <label for="email-name" class="block text-sm font-medium text-gray-700 mb-1.5">Full name</label>
+        <input type="text" id="email-name" name="name" placeholder="Your name" required
+               class="w-full rounded-2xl border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-machassan-red focus:border-transparent transition-shadow">
+      </div>
+      <div>
+        <label for="email-address" class="block text-sm font-medium text-gray-700 mb-1.5">Delivery address</label>
+        <textarea id="email-address" name="address" rows="2" placeholder="House, street, city" required
+               class="w-full rounded-2xl border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-machassan-red focus:border-transparent transition-shadow resize-none"></textarea>
+      </div>
+      <button type="submit" class="w-full inline-flex items-center justify-center rounded-full bg-machassan-red text-white font-semibold px-6 py-3.5 hover:bg-red-700 transition-colors shadow-md hover:shadow-lg">
+        Send OTP
+      </button>
+    </form>
+
+    <p class="text-xs text-gray-400 text-center mt-6">By continuing, you agree to Machassan's Terms of Service and Privacy Policy.</p>
+  </div>
+
+  <script>
+    document.querySelectorAll('.auth-tab').forEach(function (tab) {
+      tab.addEventListener('click', function () {
+        document.querySelectorAll('.auth-tab').forEach(function (t) {
+          t.classList.remove('bg-white', 'shadow-sm', 'text-gray-900');
+          t.classList.add('text-gray-500');
+        });
+        tab.classList.add('bg-white', 'shadow-sm', 'text-gray-900');
+        tab.classList.remove('text-gray-500');
+
+        document.querySelectorAll('.auth-panel').forEach(function (panel) {
+          panel.classList.add('hidden');
+        });
+        document.getElementById(tab.getAttribute('data-tab') + '-form').classList.remove('hidden');
+      });
+    });
+
+    function handleGoogleCredential(response) {
+      document.getElementById('google-credential-input').value = response.credential;
+      document.getElementById('google-credential-form').submit();
+    }
+  </script>
+
+  {% if has_firebase_phone_auth %}
+  <script>
+    const firebaseApp = firebase.initializeApp({
+      apiKey: "{{ firebase_api_key }}",
+      authDomain: "{{ firebase_auth_domain }}",
+      projectId: "{{ firebase_project_id }}",
+      storageBucket: "{{ firebase_storage_bucket }}",
+      messagingSenderId: "{{ firebase_messaging_sender_id }}",
+      appId: "{{ firebase_app_id }}",
+    });
+    const firebaseAuth = firebase.auth();
+
+    const recaptchaVerifier = new firebase.auth.RecaptchaVerifier('phone-recaptcha-container', {
+      size: 'invisible',
+    });
+
+    let confirmationResult = null;
+
+    function setPhoneError(message) {
+      let el = document.getElementById('phone-error');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'phone-error';
+        el.className = 'rounded-2xl bg-red-50 border border-red-200 text-machassan-red text-sm px-4 py-3';
+        document.getElementById('phone-form').prepend(el);
+      }
+      el.textContent = message;
+    }
+
+    function clearPhoneError() {
+      const el = document.getElementById('phone-error');
+      if (el) el.remove();
+    }
+
+    function toE164(raw) {
+      const trimmed = (raw || '').trim();
+      const hasPlus = trimmed.startsWith('+');
+      const digits = trimmed.replace(/[^0-9]/g, '');
+      return digits ? (hasPlus ? '+' : '+') + digits : '';
+    }
+
+    document.getElementById('phone-send-otp-btn').addEventListener('click', function () {
+      clearPhoneError();
+      const phone = toE164(document.getElementById('phone').value);
+      const name = document.getElementById('phone-name').value.trim();
+      const address = document.getElementById('phone-address').value.trim();
+
+      if (!/^\+[1-9]\d{7,14}$/.test(phone)) {
+        setPhoneError('Enter a valid phone number with country code, e.g. +923001234567.');
+        return;
+      }
+      if (!name || !address) { setPhoneError('Please enter your name and delivery address.'); return; }
+
+      const btn = this;
+      btn.disabled = true;
+      btn.textContent = 'Sending…';
+
+      firebaseAuth.signInWithPhoneNumber(phone, recaptchaVerifier)
+        .then(function (result) {
+          confirmationResult = result;
+          document.getElementById('phone-name-input').value = name;
+          document.getElementById('phone-address-input').value = address;
+          document.getElementById('phone-code-target').textContent = phone;
+          document.getElementById('phone-step-details').classList.add('hidden');
+          document.getElementById('phone-step-code').classList.remove('hidden');
+          const firstDigit = document.querySelector('.phone-otp-digit');
+          if (firstDigit) firstDigit.focus();
+        })
+        .catch(function (error) {
+          setPhoneError(error.message || 'Could not send the verification code. Please try again.');
+        })
+        .finally(function () {
+          btn.disabled = false;
+          btn.textContent = 'Send OTP';
+        });
+    });
+
+    document.getElementById('phone-verify-btn').addEventListener('click', function () {
+      clearPhoneError();
+      const digits = Array.from(document.querySelectorAll('.phone-otp-digit')).map(function (i) { return i.value; }).join('');
+      if (digits.length !== 6 || !confirmationResult) {
+        setPhoneError('Enter the 6-digit code.');
+        return;
+      }
+
+      const btn = this;
+      btn.disabled = true;
+      btn.textContent = 'Verifying…';
+
+      confirmationResult.confirm(digits)
+        .then(function (result) {
+          return result.user.getIdToken();
+        })
+        .then(function (idToken) {
+          document.getElementById('phone-id-token-input').value = idToken;
+          document.getElementById('phone-verified-form').submit();
+        })
+        .catch(function (error) {
+          setPhoneError(error.message || 'Incorrect code. Please try again.');
+          btn.disabled = false;
+          btn.textContent = 'Verify & continue';
+        });
+    });
+
+    document.getElementById('phone-back-btn').addEventListener('click', function () {
+      clearPhoneError();
+      confirmationResult = null;
+      document.querySelectorAll('.phone-otp-digit').forEach(function (i) { i.value = ''; });
+      document.getElementById('phone-step-code').classList.add('hidden');
+      document.getElementById('phone-step-details').classList.remove('hidden');
+    });
+
+    (function () {
+      const digits = Array.from(document.querySelectorAll('.phone-otp-digit'));
+      digits.forEach(function (input, index) {
+        input.addEventListener('input', function () {
+          input.value = input.value.replace(/[^0-9]/g, '').slice(0, 1);
+          if (input.value && index < digits.length - 1) {
+            digits[index + 1].focus();
+          }
+        });
+        input.addEventListener('keydown', function (e) {
+          if (e.key === 'Backspace' && !input.value && index > 0) {
+            digits[index - 1].focus();
+          }
+        });
+        input.addEventListener('paste', function (e) {
+          const pasted = (e.clipboardData || window.clipboardData).getData('text').replace(/[^0-9]/g, '');
+          if (!pasted) return;
+          e.preventDefault();
+          pasted.split('').slice(0, digits.length).forEach(function (char, i) {
+            digits[i].value = char;
+          });
+          digits[Math.min(pasted.length, digits.length) - 1].focus();
+        });
+      });
+    })();
+  </script>
+  {% endif %}
+  <script src="{{ url_for('static', filename='js/page-loader.js') }}"></script>
+</body>
+</html>

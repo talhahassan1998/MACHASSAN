@@ -1,0 +1,26 @@
+{% macro render(product) %}
+<div class="group rounded-3xl bg-white shadow-md hover:shadow-xl transition-shadow overflow-hidden"
+     data-product-card data-category="{{ product.category }}">
+  <a href="{{ url_for('product_detail', product_id=product.id) }}" class="block relative aspect-square overflow-hidden">
+    <img src="{{ image_url(product.image) }}" alt="{{ product.name }}"
+         class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+    {% if product.badge %}
+    <span class="absolute top-3 left-3 bg-machassan-yellow text-black text-xs font-bold px-3 py-1 rounded-full">{{ product.badge }}</span>
+    {% endif %}
+  </a>
+  <div class="p-4 relative">
+    <a href="{{ url_for('product_detail', product_id=product.id) }}">
+      <h3 class="font-semibold text-gray-900 pr-10">{{ product.name }}</h3>
+    </a>
+    <p class="text-sm text-gray-500 mt-1 line-clamp-1 pr-10">{{ product.description }}</p>
+    <p class="font-bold text-machassan-red mt-2">${{ "%.2f"|format(product.price) }}</p>
+    <a href="{{ url_for('product_detail', product_id=product.id) }}"
+       aria-label="Add {{ product.name }} to cart"
+       class="w-10 h-10 rounded-full bg-black text-white flex items-center justify-center hover:bg-machassan-red transition-colors absolute bottom-4 right-4">
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+      </svg>
+    </a>
+  </div>
+</div>
+{% endmacro %}

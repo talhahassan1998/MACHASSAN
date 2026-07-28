@@ -1,0 +1,18 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+firebase-service-account.json
+
+# Local dev server run artifacts
+devserver.err.log
+devserver.out.log
+devserver.pid
+
+# Scratch/manual test data
+scratch_browser_otp.sql
+
+# Local Claude Code session state (not shared config)
+.claude/settings.local.json
+.claude/scheduled_tasks.lock

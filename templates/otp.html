@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Verify code — Machassan</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'machassan-red': '#C1121F',
+            'machassan-yellow': '#FCA311',
+            'machassan-dark': '#111111',
+            'machassan-light': '#F5F5F5',
+          },
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          borderRadius: { '4xl': '2rem' },
+        },
+      },
+    };
+  </script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/custom.css') }}">
+</head>
+<body class="text-gray-900 font-sans antialiased min-h-screen flex items-center justify-center p-4" style="background: radial-gradient(circle at 15% 15%, rgba(252,163,17,0.25), transparent 55%), radial-gradient(circle at 85% 85%, rgba(193,18,31,0.15), transparent 55%), linear-gradient(160deg, #FFF8EE 0%, #F5F5F5 55%, #FCE9D8 100%);">
+
+  <div id="page-loader" class="page-loader" data-state="visible" aria-hidden="true">
+    <div class="page-loader-mark"></div>
+  </div>
+
+  <div class="w-full max-w-md bg-white text-gray-900 rounded-4xl shadow-2xl p-8 sm:p-10">
+    <div class="flex items-center gap-2.5 mb-8">
+      <img src="{{ url_for('static', filename='img/icons/logo-mark.svg') }}" alt="Machassan logo" class="w-9 h-9">
+      <span class="text-xl font-bold text-gray-900">Machassan</span>
+    </div>
+
+    <h1 class="text-2xl sm:text-3xl font-bold text-gray-900">Enter verification code</h1>
+    <p class="text-gray-500 mt-3">
+      {% if contact.type == 'phone' %}
+        We sent a 6-digit code via SMS to <span class="font-semibold text-gray-900">{{ contact.value }}</span>.
+      {% else %}
+        We sent a 6-digit code via email to <span class="font-semibold text-gray-900">{{ contact.value }}</span>.
+      {% endif %}
+    </p>
+
+    {% if error %}
+    <div class="mt-5 rounded-2xl bg-red-50 border border-red-200 text-machassan-red text-sm px-4 py-3">{{ error }}</div>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('otp_verify') }}" id="otp-form" class="mt-7">
+      <div class="flex justify-center gap-2 sm:gap-3">
+        {% for i in range(6) %}
+        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" name="digit" required
+               class="otp-digit w-12 h-14 sm:w-14 sm:h-16 text-center text-2xl font-bold rounded-2xl border-2 border-gray-200 focus:outline-none focus:ring-2 focus:ring-machassan-red focus:border-transparent transition-shadow">
+        {% endfor %}
+      </div>
+
+      <button type="submit" class="w-full mt-7 inline-flex items-center justify-center rounded-full bg-machassan-red text-white font-semibold px-6 py-3.5 hover:bg-red-700 transition-colors shadow-md hover:shadow-lg">
+        Verify &amp; continue
+      </button>
+    </form>
+
+    <div class="flex items-center justify-between mt-7 text-sm">
+      <a href="{{ url_for('auth') }}" class="text-gray-500 hover:text-gray-900 transition-colors">&larr; Change sign-in method</a>
+      <form method="post" action="{{ url_for('otp_resend') }}">
+        <button type="submit" class="font-semibold text-machassan-red hover:underline">Resend code</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const digits = Array.from(document.querySelectorAll('.otp-digit'));
+    digits.forEach(function (input, index) {
+      input.addEventListener('input', function () {
+        input.value = input.value.replace(/[^0-9]/g, '').slice(0, 1);
+        if (input.value && index < digits.length - 1) {
+          digits[index + 1].focus();
+        }
+      });
+      input.addEventListener('keydown', function (e) {
+        if (e.key === 'Backspace' && !input.value && index > 0) {
+          digits[index - 1].focus();
+        }
+      });
+      input.addEventListener('paste', function (e) {
+        const pasted = (e.clipboardData || window.clipboardData).getData('text').replace(/[^0-9]/g, '');
+        if (!pasted) return;
+        e.preventDefault();
+        pasted.split('').slice(0, digits.length).forEach(function (char, i) {
+          digits[i].value = char;
+        });
+        digits[Math.min(pasted.length, digits.length) - 1].focus();
+      });
+    });
+    if (digits.length) digits[0].focus();
+  </script>
+  <script src="{{ url_for('static', filename='js/page-loader.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Profile — Machassan{% endblock %}
+
+{% block content %}
+<section class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+  <h1 class="text-3xl md:text-4xl font-bold text-gray-900 mb-8">My Profile</h1>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+    <div class="lg:col-span-1 space-y-6">
+      <div class="rounded-3xl bg-machassan-light p-6 text-center">
+        <div class="w-20 h-20 rounded-full bg-machassan-red text-white flex items-center justify-center text-2xl font-bold mx-auto">
+          {{ user.initials }}
+        </div>
+        <h2 class="font-bold text-gray-900 mt-4 text-lg">{{ user.name }}</h2>
+        <p class="text-sm text-gray-500">{{ user.email }}</p>
+        <p class="text-xs text-gray-400 mt-1">Member since {{ user.member_since }}</p>
+        <button type="button" class="mt-5 w-full inline-flex items-center justify-center rounded-full border-2 border-gray-900 text-gray-900 font-semibold px-6 py-2.5 hover:bg-gray-900 hover:text-white transition-colors">
+          Edit Profile
+        </button>
+      </div>
+
+      <div class="rounded-3xl border border-gray-200 p-6 space-y-4">
+        <h3 class="font-bold text-gray-900">Contact Info</h3>
+        <div>
+          <p class="text-sm text-gray-500">Phone</p>
+          <p class="font-medium text-gray-900">{{ user.phone }}</p>
+        </div>
+        <div>
+          <p class="text-sm text-gray-500">Address</p>
+          <p class="font-medium text-gray-900">{{ user.address }}</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:col-span-2">
+      <h2 class="text-lg font-bold text-gray-900 mb-4">Order History</h2>
+
+      <div class="hidden md:block rounded-3xl border border-gray-200 overflow-hidden">
+        <table class="w-full text-left">
+          <thead class="bg-machassan-light">
+            <tr>
+              <th class="px-5 py-3 text-sm font-semibold text-gray-700 whitespace-nowrap">Order ID</th>
+              <th class="px-5 py-3 text-sm font-semibold text-gray-700 whitespace-nowrap">Date</th>
+              <th class="px-5 py-3 text-sm font-semibold text-gray-700">Items</th>
+              <th class="px-5 py-3 text-sm font-semibold text-gray-700 whitespace-nowrap">Total</th>
+              <th class="px-5 py-3 text-sm font-semibold text-gray-700 whitespace-nowrap">Status</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100">
+            {% for order in order_history %}
+            <tr>
+              <td class="px-5 py-4 font-medium text-gray-900 whitespace-nowrap">{{ order.id }}</td>
+              <td class="px-5 py-4 text-gray-600 whitespace-nowrap">{{ order.date }}</td>
+              <td class="px-5 py-4 text-gray-600">{{ order.items_summary }}</td>
+              <td class="px-5 py-4 font-semibold text-gray-900 whitespace-nowrap">${{ "%.2f"|format(order.total) }}</td>
+              <td class="px-5 py-4 whitespace-nowrap">
+                <span class="inline-block rounded-full px-3 py-1 text-xs font-semibold {{ order.status_classes }}">{{ order.status }}</span>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="md:hidden space-y-4">
+        {% for order in order_history %}
+        <div class="rounded-2xl border border-gray-200 p-4">
+          <div class="flex justify-between items-start">
+            <p class="font-semibold text-gray-900">{{ order.id }}</p>
+            <span class="inline-block rounded-full px-3 py-1 text-xs font-semibold {{ order.status_classes }}">{{ order.status }}</span>
+          </div>
+          <p class="text-sm text-gray-500 mt-1">{{ order.date }}</p>
+          <p class="text-sm text-gray-600 mt-2">{{ order.items_summary }}</p>
+          <p class="font-bold text-gray-900 mt-2">${{ "%.2f"|format(order.total) }}</p>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

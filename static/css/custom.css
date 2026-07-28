@@ -1,0 +1,114 @@
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+.animate-float {
+  animation: float 3s ease-in-out infinite;
+}
+
+/* Page transition loader */
+.page-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #F5F5F5;
+  transition: opacity 0.25s ease, visibility 0.25s ease;
+}
+.page-loader[data-state="hidden"] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.page-loader-mark {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 9999px;
+  border: 3px solid rgba(193, 18, 31, 0.15);
+  border-top-color: #C1121F;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Inline button spinner, shown while a form submits */
+.btn-spinner {
+  display: inline-block;
+  width: 1.1em;
+  height: 1.1em;
+  border-radius: 9999px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: currentColor;
+  animation: spin 0.6s linear infinite;
+  vertical-align: -0.2em;
+}
+
+/* Voice assistant waveform, shown while listening/processing */
+@keyframes voice-bar-pulse {
+  0%, 100% { height: 0.5rem; }
+  50% { height: 1.5rem; }
+}
+.voice-bar {
+  display: inline-block;
+  width: 0.25rem;
+  border-radius: 9999px;
+  background: #C1121F;
+  animation: voice-bar-pulse 0.9s ease-in-out infinite;
+}
+.voice-bar:nth-child(2) { animation-delay: 0.1s; }
+.voice-bar:nth-child(3) { animation-delay: 0.2s; }
+.voice-bar:nth-child(4) { animation-delay: 0.3s; }
+.voice-bar:nth-child(5) { animation-delay: 0.4s; }
+
+/* Mic button pulsing while actively listening */
+@keyframes mic-listening-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(193, 18, 31, 0.4); }
+  50% { box-shadow: 0 0 0 10px rgba(193, 18, 31, 0); }
+}
+#voice-assistant-mic[data-listening="true"] {
+  animation: mic-listening-pulse 1.4s ease-in-out infinite;
+}
+
+/* Voice assistant toast notifications */
+@keyframes voice-toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.voice-toast {
+  animation: voice-toast-in 0.2s ease-out;
+}
+
+/* Skeleton shimmer, for content placeholders */
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.skeleton {
+  background: linear-gradient(90deg, #ececec 25%, #f5f5f5 37%, #ececec 63%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+.line-clamp-1 {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.peer:checked ~ .peer-check-card {
+  border-color: #C1121F;
+  background-color: rgba(193, 18, 31, 0.05);
+}

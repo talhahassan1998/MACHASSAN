@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+  <defs>
+    <linearGradient id="gp6" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#C1121F"/>
+      <stop offset="100%" stop-color="#8a0e18"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="600" fill="url(#gp6)"/>
+  <text x="50%" y="54%" font-size="180" text-anchor="middle" dominant-baseline="middle">🍗</text>
+</svg>
