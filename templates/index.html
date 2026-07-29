@@ -3,8 +3,13 @@
 {% import "partials/category_card.html" as category_card %}
 {% import "partials/deal_card.html" as deal_card %}
 {% import "partials/_macros.html" as ui %}
+{% import "partials/location_modal.html" as location_modal %}
 
 {% block content %}
+
+{% if not session.get("location") %}
+  {{ location_modal.render() }}
+{% endif %}
 
 <section class="rounded-b-4xl" style="background: radial-gradient(circle at 15% 15%, rgba(252,163,17,0.25), transparent 55%), radial-gradient(circle at 85% 85%, rgba(193,18,31,0.15), transparent 55%), linear-gradient(160deg, #FFF8EE 0%, #F5F5F5 55%, #FCE9D8 100%);">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
@@ -67,7 +72,7 @@
 <section class="bg-white">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
     <h2 class="text-3xl md:text-4xl font-bold text-gray-900 mb-8">Categories</h2>
-    <div class="flex md:flex-wrap gap-4 overflow-x-auto scrollbar-none snap-x pb-2 md:pb-0">
+    <div class="flex md:flex-wrap gap-4 overflow-x-auto scrollbar-none snap-x pb-4">
       {% for category in categories %}
         {{ category_card.render(category) }}
       {% endfor %}

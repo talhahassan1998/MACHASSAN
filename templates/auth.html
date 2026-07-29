@@ -47,43 +47,51 @@
       <span class="text-xl font-bold text-gray-900">Machassan</span>
     </div>
 
-    <h1 class="text-2xl sm:text-3xl font-bold text-gray-900">Sign in to continue</h1>
-    <p class="text-gray-500 mt-2">Order from your favorite spot in seconds.</p>
+    <div id="auth-heading-default">
+      <h1 class="text-2xl sm:text-3xl font-bold text-gray-900">Sign in to continue</h1>
+      <p class="text-gray-500 mt-2">Order from your favorite spot in seconds.</p>
+    </div>
+    <div id="auth-heading-code" class="hidden">
+      <h1 class="text-2xl sm:text-3xl font-bold text-gray-900">Enter verification code</h1>
+      <p class="text-gray-500 mt-2">We sent a 6-digit code via SMS to <span id="auth-heading-code-target" class="font-semibold text-gray-900"></span>.</p>
+    </div>
 
     {% if error %}
     <div class="mt-4 rounded-2xl bg-red-50 border border-red-200 text-machassan-red text-sm px-4 py-3">{{ error }}</div>
     {% endif %}
 
-    <div class="mt-6">
-      {% if google_oauth_client_id %}
-      <div id="g_id_onload"
-           data-client_id="{{ google_oauth_client_id }}"
-           data-context="signin"
-           data-ux_mode="popup"
-           data-callback="handleGoogleCredential"
-           data-auto_prompt="false">
+    <div id="auth-method-chooser">
+      <div class="mt-6">
+        {% if google_oauth_client_id %}
+        <div id="g_id_onload"
+             data-client_id="{{ google_oauth_client_id }}"
+             data-context="signin"
+             data-ux_mode="popup"
+             data-callback="handleGoogleCredential"
+             data-auto_prompt="false">
+        </div>
+        <div class="g_id_signin flex justify-center" data-type="standard" data-shape="pill" data-theme="outline" data-text="continue_with" data-size="large" data-width="320"></div>
+        {% else %}
+        <button type="button" disabled class="w-full inline-flex items-center justify-center gap-3 rounded-full border-2 border-gray-200 text-gray-400 font-semibold px-6 py-3 cursor-not-allowed">
+          Continue with Google (not configured)
+        </button>
+        {% endif %}
+
+        <form id="google-credential-form" method="post" action="{{ url_for('auth_google') }}" class="hidden">
+          <input type="hidden" name="credential" id="google-credential-input">
+        </form>
       </div>
-      <div class="g_id_signin flex justify-center" data-type="standard" data-shape="pill" data-theme="outline" data-text="continue_with" data-size="large" data-width="320"></div>
-      {% else %}
-      <button type="button" disabled class="w-full inline-flex items-center justify-center gap-3 rounded-full border-2 border-gray-200 text-gray-400 font-semibold px-6 py-3 cursor-not-allowed">
-        Continue with Google (not configured)
-      </button>
-      {% endif %}
 
-      <form id="google-credential-form" method="post" action="{{ url_for('auth_google') }}" class="hidden">
-        <input type="hidden" name="credential" id="google-credential-input">
-      </form>
-    </div>
+      <div class="flex items-center gap-3 my-6">
+        <div class="flex-1 h-px bg-gray-200"></div>
+        <span class="text-xs text-gray-400 font-medium">OR</span>
+        <div class="flex-1 h-px bg-gray-200"></div>
+      </div>
 
-    <div class="flex items-center gap-3 my-6">
-      <div class="flex-1 h-px bg-gray-200"></div>
-      <span class="text-xs text-gray-400 font-medium">OR</span>
-      <div class="flex-1 h-px bg-gray-200"></div>
-    </div>
-
-    <div class="flex rounded-full bg-machassan-light p-1 mb-6">
-      <button type="button" data-tab="phone" class="auth-tab flex-1 rounded-full px-4 py-2.5 text-sm font-semibold bg-white shadow-sm text-gray-900 transition-colors">Phone</button>
-      <button type="button" data-tab="email" class="auth-tab flex-1 rounded-full px-4 py-2.5 text-sm font-semibold text-gray-500 transition-colors">Email</button>
+      <div class="flex rounded-full bg-machassan-light p-1 mb-6">
+        <button type="button" data-tab="phone" class="auth-tab flex-1 rounded-full px-4 py-2.5 text-sm font-semibold bg-white shadow-sm text-gray-900 transition-colors">Phone</button>
+        <button type="button" data-tab="email" class="auth-tab flex-1 rounded-full px-4 py-2.5 text-sm font-semibold text-gray-500 transition-colors">Email</button>
+      </div>
     </div>
 
     <div id="phone-form" class="auth-panel space-y-4">
@@ -113,7 +121,6 @@
       </div>
 
       <div id="phone-step-code" class="hidden space-y-4">
-        <p class="text-sm text-gray-500">Enter the 6-digit code sent to <span id="phone-code-target" class="font-semibold text-gray-900"></span>.</p>
         <div class="flex justify-center gap-2 sm:gap-3">
           {% for i in range(6) %}
           <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1"
@@ -248,9 +255,12 @@
           confirmationResult = result;
           document.getElementById('phone-name-input').value = name;
           document.getElementById('phone-address-input').value = address;
-          document.getElementById('phone-code-target').textContent = phone;
+          document.getElementById('auth-heading-code-target').textContent = phone;
           document.getElementById('phone-step-details').classList.add('hidden');
           document.getElementById('phone-step-code').classList.remove('hidden');
+          document.getElementById('auth-method-chooser').classList.add('hidden');
+          document.getElementById('auth-heading-default').classList.add('hidden');
+          document.getElementById('auth-heading-code').classList.remove('hidden');
           const firstDigit = document.querySelector('.phone-otp-digit');
           if (firstDigit) firstDigit.focus();
         })
@@ -296,6 +306,9 @@
       document.querySelectorAll('.phone-otp-digit').forEach(function (i) { i.value = ''; });
       document.getElementById('phone-step-code').classList.add('hidden');
       document.getElementById('phone-step-details').classList.remove('hidden');
+      document.getElementById('auth-heading-code').classList.add('hidden');
+      document.getElementById('auth-heading-default').classList.remove('hidden');
+      document.getElementById('auth-method-chooser').classList.remove('hidden');
     });
 
     (function () {

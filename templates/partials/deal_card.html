@@ -1,15 +1,32 @@
 {% macro render(deal) %}
-<div class="rounded-3xl {{ deal.classes }} p-8 flex flex-col justify-between min-h-[220px] shadow-md hover:shadow-xl transition-shadow">
-  <div>
+<div class="group relative rounded-3xl overflow-hidden min-h-[280px] flex flex-col justify-end shadow-md hover:shadow-xl transition-shadow {% if not deal.image %}{{ deal.classes }}{% endif %}">
+  {% if deal.image %}
+  <img src="{{ image_url(deal.image) }}" alt="{{ deal.title }}"
+       class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+  <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/0"></div>
+  {% endif %}
+  <div class="relative p-8 {% if deal.image %}text-white{% endif %}">
     <p class="text-xs font-semibold uppercase tracking-wide opacity-80">{{ deal.eyebrow }}</p>
     <h3 class="text-2xl font-bold mt-2">{{ deal.title }}</h3>
     <p class="text-xl font-bold mt-3">${{ "%.2f"|format(deal.price) }}</p>
+    {% if deal.has_items %}
+    <form action="{{ url_for('cart_add_deal', deal_slug=deal.id) }}" method="post" class="mt-6">
+      <button type="submit" class="inline-flex items-center gap-1 font-semibold hover:gap-2 transition-all">
+        Order deal
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3" />
+        </svg>
+      </button>
+    </form>
+    {% else %}
+    <a href="{{ url_for('product_detail', product_id=deal.product_slug) if deal.product_slug else url_for('menu') }}"
+       class="inline-flex items-center gap-1 font-semibold mt-6 hover:gap-2 transition-all">
+      Order deal
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3" />
+      </svg>
+    </a>
+    {% endif %}
   </div>
-  <a href="{{ url_for('menu') }}" class="inline-flex items-center gap-1 font-semibold mt-6 hover:gap-2 transition-all">
-    Order deal
-    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-      <path stroke-linecap="round" stroke-linejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3" />
-    </svg>
-  </a>
 </div>
 {% endmacro %}

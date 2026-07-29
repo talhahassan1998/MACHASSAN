@@ -1,4 +1,27 @@
 (function () {
+  var pendingOrderRaw = sessionStorage.getItem('machassanVoiceOrder');
+  if (pendingOrderRaw) {
+    sessionStorage.removeItem('machassanVoiceOrder');
+    var pendingForm = document.getElementById('checkout-form');
+    if (pendingForm) {
+      try {
+        var pendingFields = JSON.parse(pendingOrderRaw);
+        Object.keys(pendingFields).forEach(function (key) {
+          if (key === 'payment_method') {
+            var radio = pendingForm.querySelector('[name="payment"][value="' + pendingFields[key] + '"]');
+            if (radio) radio.checked = true;
+            return;
+          }
+          var input = pendingForm.querySelector('[name="' + key + '"]');
+          if (input) input.value = pendingFields[key];
+        });
+        pendingForm.submit();
+      } catch (err) {
+        /* malformed payload, ignore */
+      }
+    }
+  }
+
   var SpeechRecognitionCtor = window.SpeechRecognition || window.webkitSpeechRecognition;
 
   var fab = document.getElementById('voice-assistant-fab');
@@ -71,6 +94,14 @@
     }, 4000);
   }
 
+  function fillCheckoutField(field, value) {
+    var input = document.querySelector('#checkout-form [name="' + field + '"]');
+    if (!input) return;
+    input.value = value;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
   function patchCartBadges(count) {
     document.querySelectorAll('[data-cart-badge]').forEach(function (el) {
       el.textContent = count;
@@ -111,6 +142,7 @@
         }
         (data.ui_events || []).forEach(function (event) {
           if (event.type === 'toast') showToast(event.message, false);
+          if (event.type === 'fill_field') fillCheckoutField(event.field, event.value);
         });
         if (typeof data.cart_count === 'number') {
           patchCartBadges(data.cart_count);
@@ -121,6 +153,15 @@
           setTimeout(function () {
             window.location.href = data.action.url;
           }, 600);
+          return;
+        }
+        if (data.action && data.action.type === 'submit_order') {
+          statusEl.textContent = 'Placing your order...';
+          sessionStorage.setItem('machassanVoiceOrder', JSON.stringify(data.action.fields));
+          fetch('/api/assistant/reset', { method: 'POST' }).catch(function () {});
+          setTimeout(function () {
+            window.location.href = '/checkout';
+          }, 400);
           return;
         }
         statusEl.textContent = 'Tap the mic and start speaking';

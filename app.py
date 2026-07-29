@@ -64,10 +64,10 @@ app.jinja_env.globals["has_voice_assistant"] = Config.has_voice_assistant
 def enforce_onboarding_gate():
     if request.endpoint in ONBOARDING_EXEMPT_ROUTES or request.endpoint is None:
         return None
-    if not session.get("location"):
-        return redirect(url_for("location_picker"))
     if not session.get("authenticated"):
         return redirect(url_for("auth"))
+    if not session.get("location") and request.endpoint != "index":
+        return redirect(url_for("index"))
     return None
 
 
@@ -163,26 +163,24 @@ def _find_or_create_user_by_contact(contact_type, contact_value, profile=None):
 
 @app.route("/location", methods=["GET", "POST"])
 def location_picker():
+    if not session.get("authenticated"):
+        return redirect(url_for("auth"))
+
     if request.method == "POST":
         address = request.form.get("address", "").strip()
         lat = request.form.get("lat", "").strip()
         lng = request.form.get("lng", "").strip()
         if not address or not lat or not lng:
-            return render_template(
-                "location.html",
-                error="Please select a location on the map or search for an address first.",
-            )
+            flash("Please select a location on the map or search for an address first.")
+            return redirect(url_for("index"))
         session["location"] = {"address": address, "lat": lat, "lng": lng}
-        next_url = url_for("auth") if not session.get("authenticated") else url_for("index")
-        return redirect(next_url)
+        return redirect(url_for("index"))
 
-    return render_template("location.html", error=None)
+    return redirect(url_for("index"))
 
 
 @app.route("/auth", methods=["GET", "POST"])
 def auth():
-    if not session.get("location"):
-        return redirect(url_for("location_picker"))
     if session.get("authenticated"):
         return redirect(url_for("index"))
 
@@ -216,9 +214,6 @@ def auth():
 
 @app.route("/auth/firebase-phone", methods=["POST"])
 def auth_firebase_phone():
-    if not session.get("location"):
-        return redirect(url_for("location_picker"))
-
     id_token_str = request.form.get("id_token", "")
     name = request.form.get("name", "").strip()
     address = request.form.get("address", "").strip()
@@ -241,9 +236,6 @@ def auth_firebase_phone():
 
 @app.route("/auth/google", methods=["POST"])
 def auth_google():
-    if not session.get("location"):
-        return redirect(url_for("location_picker"))
-
     credential = request.form.get("credential", "")
     try:
         info = id_token.verify_oauth2_token(
@@ -377,6 +369,50 @@ def cart_add(product_id):
     flash(f"Added {product.name} to your cart.")
     back_url = safe_back_url(request.form.get("back"))
     return redirect(back_url or url_for("product_detail", product_id=product_id))
+
+
+@app.route("/cart/add-deal/<deal_slug>", methods=["POST"])
+def cart_add_deal(deal_slug):
+    user = current_user()
+    deal = Deal.query.filter_by(slug=deal_slug).first()
+    if deal is None or not deal.items:
+        abort(404)
+
+    full_price = sum(float(item.product.price) * item.qty for item in deal.items)
+    deal_price = float(deal.price)
+    scale = (deal_price / full_price) if full_price else 1.0
+
+    allocated = 0.0
+    for index, item in enumerate(deal.items):
+        if index == len(deal.items) - 1:
+            line_total = round(deal_price - allocated, 2)
+        else:
+            line_total = round(float(item.product.price) * item.qty * scale, 2)
+            allocated += line_total
+        unit_price = round(line_total / item.qty, 2)
+
+        existing = CartItem.query.filter_by(
+            user_id=user.id,
+            product_id=item.product_id,
+            selected_size=None,
+        ).filter(CartItem.selected_extras == []).first()
+
+        if existing is not None:
+            existing.qty += item.qty
+            existing.unit_price = unit_price
+        else:
+            db.session.add(CartItem(
+                user_id=user.id,
+                product_id=item.product_id,
+                qty=item.qty,
+                selected_size=None,
+                selected_extras=[],
+                unit_price=unit_price,
+            ))
+
+    db.session.commit()
+    flash(f"Added {deal.title} to your cart.")
+    return redirect(url_for("cart"))
 
 
 @app.route("/cart/increase/<int:item_id>", methods=["POST"])
@@ -535,7 +571,7 @@ def profile():
 @app.route("/logout", methods=["POST"])
 def logout():
     session.clear()
-    return redirect(url_for("location_picker"))
+    return redirect(url_for("auth"))
 
 
 @app.cli.command("seed-db")

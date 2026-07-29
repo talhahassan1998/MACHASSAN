@@ -11,7 +11,7 @@
   <div class="mb-6 rounded-2xl bg-red-50 border border-red-200 text-red-700 px-4 py-3 text-sm">{{ error }}</div>
   {% endif %}
 
-  <form action="{{ url_for('place_order') }}" method="post" class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+  <form id="checkout-form" action="{{ url_for('place_order') }}" method="post" class="grid grid-cols-1 lg:grid-cols-3 gap-8">
     <div class="lg:col-span-2 space-y-10 order-2 lg:order-1">
 
       <div>

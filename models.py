@@ -80,6 +80,10 @@ class Deal(db.Model):
     price = db.Column(db.Numeric(6, 2), nullable=False)
     color = db.Column(db.String(20), nullable=False)
     image = db.Column(db.Text, nullable=True)
+    product_slug = db.Column(db.String(50), db.ForeignKey("product.slug"), nullable=True)
+
+    product = db.relationship("Product")
+    items = db.relationship("DealItem", backref="deal", cascade="all, delete-orphan", order_by="DealItem.id")
 
     def to_dict(self):
         return {
@@ -88,8 +92,22 @@ class Deal(db.Model):
             "title": self.title,
             "price": float(self.price),
             "color": self.color,
+            "image": self.image,
+            "product_slug": self.product_slug,
+            "has_items": bool(self.items),
             "classes": DEAL_COLOR_CLASSES.get(self.color, "bg-black text-white"),
         }
+
+
+class DealItem(db.Model):
+    __tablename__ = "deal_item"
+
+    id = db.Column(db.Integer, primary_key=True)
+    deal_id = db.Column(db.Integer, db.ForeignKey("deal.id"), nullable=False)
+    product_id = db.Column(db.Integer, db.ForeignKey("product.id"), nullable=False)
+    qty = db.Column(db.Integer, nullable=False, default=1)
+
+    product = db.relationship("Product")
 
 
 class User(db.Model):

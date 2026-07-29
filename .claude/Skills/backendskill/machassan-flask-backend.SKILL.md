@@ -118,16 +118,21 @@ notification you add — don't let a notification failure block something that a
    migration before committing.
 3. Write the view: parse/validate form input defensively, `abort(404)` or re-render with
    `error=...` on failure, keep `to_dict()` shapes stable for templates that already exist.
-4. Template: extend `base.html` unless it's an onboarding step (those are standalone documents —
-   see `location.html`/`auth.html`/`otp.html`). Reuse `templates/partials/` macros.
+4. Template: extend `base.html` unless it's an onboarding step (`auth.html`/`otp.html` are standalone
+   documents; the location step is a modal partial rendered inside `index.html` instead — see below).
+   Reuse `templates/partials/` macros.
 5. If it sends a notification, route it through `notifications.py` with a `NotificationError` catch,
    and decide deliberately whether a failure should block the action or just log.
 
 ## Known gotchas
 
 - **`ONBOARDING_EXEMPT_ROUTES` is keyed by endpoint name, not URL path.**
-- Onboarding templates (`location.html`, `auth.html`, `otp.html`) are standalone documents, not
-  `{% extends "base.html" %}` — keep their Tailwind config in sync manually if `base.html` changes.
+- `auth.html`/`otp.html` are standalone documents, not `{% extends "base.html" %}` — keep their
+  Tailwind config in sync manually if `base.html` changes. The location step is different: it's a
+  modal (`templates/partials/location_modal.html`) conditionally rendered inside `index.html` when
+  `session.get("location")` is falsy, so it extends `base.html` normally — no separate `/location`
+  page exists anymore. `enforce_onboarding_gate()` reflects this: missing location redirects every
+  route to `index`, not to `location_picker`.
 - `seed.py` is the source of truth for catalog contents — don't hand-insert catalog rows elsewhere.
 - Tailwind `peer`/`peer-checked` selector groups need each `input.peer` + label in its own wrapping
   container (see the fix already applied in `templates/product.html`).

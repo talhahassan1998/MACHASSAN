@@ -1,5 +1,5 @@
 from extensions import db
-from models import Category, Deal, Product
+from models import Category, Deal, DealItem, Product
 
 SEED_CATEGORIES = [
     {"slug": "burgers", "name": "Burgers", "icon": "\U0001F354", "display_order": 1},
@@ -197,16 +197,23 @@ SEED_DEALS = [
     {
         "slug": "d1", "eyebrow": "Limited time", "title": "2 Classic Burgers", "price": 14.90,
         "color": "red", "image": "https://images.unsplash.com/photo-1550547660-d9450f859349?w=600&h=480&fit=crop&q=80",
+        "product_slug": "p2",
     },
     {
         "slug": "d2", "eyebrow": "Weekend only", "title": "Family Bucket", "price": 22.90,
         "color": "black", "image": "https://images.unsplash.com/photo-1562967914-608f82629710?w=600&h=480&fit=crop&q=80",
+        "product_slug": "p5",
     },
     {
         "slug": "d3", "eyebrow": "Sweet deal", "title": "Sweet Combo", "price": 6.90,
         "color": "yellow", "image": "https://images.unsplash.com/photo-1563805042-7684c019e1cb?w=600&h=480&fit=crop&q=80",
+        "product_slug": "p12",
     },
 ]
+
+SEED_DEAL_ITEMS = {
+    "d1": [("p2", 2), ("p9", 2)],  # 2x Classic Machassan Burger + 2x Iced Cola
+}
 
 
 def _upsert(model, slug_field, data):
@@ -229,4 +236,12 @@ def seed_db():
 
     for data in SEED_DEALS:
         _upsert(Deal, "slug", data)
+    db.session.commit()
+
+    for deal_slug, items in SEED_DEAL_ITEMS.items():
+        deal = Deal.query.filter_by(slug=deal_slug).first()
+        DealItem.query.filter_by(deal_id=deal.id).delete()
+        for product_slug, qty in items:
+            product = Product.query.filter_by(slug=product_slug).first()
+            db.session.add(DealItem(deal_id=deal.id, product_id=product.id, qty=qty))
     db.session.commit()

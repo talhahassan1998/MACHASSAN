@@ -65,9 +65,9 @@ Speech-to-text and text-to-speech run in the browser via the Web Speech API (Chr
 
 ## Architecture notes
 
-- **Onboarding gate**: `enforce_onboarding_gate()` in `app.py` (`@app.before_request`) redirects any request to `/location` → `/auth` → `/otp` until `session["location"]` and `session["authenticated"]` are set. Routes exempt from the gate are listed by Flask endpoint name in `ONBOARDING_EXEMPT_ROUTES`.
-- **OTP delivery** is mocked when SMTP/Firebase aren't configured — codes print to the console and are shown directly on the `/otp` page for local testing.
-- **Templates**: `templates/base.html` is the shared site shell; `location.html`, `auth.html`, `otp.html` are standalone documents (no navbar/footer) since they render before onboarding completes. Reusable pieces live in `templates/partials/` as Jinja macros.
+- **Onboarding gate**: `enforce_onboarding_gate()` in `app.py` (`@app.before_request`) redirects to `/auth` → `/otp` until `session["authenticated"]` is set; once authenticated, a missing `session["location"]` redirects every route to `/` (`index`), where a location-picker modal renders on top of the homepage until a location is confirmed. Routes exempt from the gate are listed by Flask endpoint name in `ONBOARDING_EXEMPT_ROUTES`.
+- **OTP delivery** is real (Twilio SMS / SMTP email) — see `notifications.py`; a failed send surfaces an inline error rather than a mock code.
+- **Templates**: `templates/base.html` is the shared site shell; `auth.html`/`otp.html` are standalone documents (no navbar/footer) since they render before onboarding completes. The location step is a modal partial (`templates/partials/location_modal.html`) rendered inside `index.html` instead of its own page. Reusable pieces live in `templates/partials/` as Jinja macros.
 - **Voice assistant** (`voice_assistant.py`, a Flask blueprint at `/api/assistant`): a small, fixed tool set (`addToCart`, `removeFromCart`, `navigateTo`) exposed to the local LLM via Ollama's tool-calling API, plus a fast keyword-based router for checkout phrases that bypasses the LLM entirely. Kept intentionally small — local models on CPU-only hardware become unreliable at tool selection past 3-4 simultaneous tools.
 - **Rate limiting**: Flask-Limiter caps the voice assistant's `/api/assistant/turn` endpoint at 20 requests/minute per IP.
 

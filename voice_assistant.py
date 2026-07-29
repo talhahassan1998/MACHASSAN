@@ -1,4 +1,5 @@
 import json
+import re
 
 from flask import Blueprint, jsonify, request, url_for
 from google import genai
@@ -24,6 +25,28 @@ MAX_HISTORY_TURNS = 40
 # need a shared store (Redis, DB table) behind multiple workers/instances.
 _conversation_store = {}
 
+# Draft delivery details the customer has stated by voice but not yet submitted
+# through the real /checkout form. Seeded from the user's saved profile, kept
+# server-side alongside the conversation (same process-local caveat as above).
+_checkout_draft_store = {}
+
+PAYMENT_LABELS = {"cod": "Cash on Delivery", "card": "Credit / Debit Card", "wallet": "Wallet"}
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+def _get_checkout_draft(user):
+    draft = _checkout_draft_store.get(user.id)
+    if draft is None:
+        draft = {
+            "name": user.name or "",
+            "address": user.address or "",
+            "phone": user.phone or "",
+            "email": user.email or "",
+            "payment_method": "cod",
+        }
+        _checkout_draft_store[user.id] = draft
+    return draft
+
 SYSTEM_PROMPT = """You are Machassan's voice ordering assistant for a fast-food app.
 You sound like a friendly restaurant cashier, not a chatbot — warm, brief, natural.
 
@@ -37,6 +60,14 @@ You sound like a friendly restaurant cashier, not a chatbot — warm, brief, nat
   same product/size/extras combination automatically combines quantities.
 - To remove or otherwise refer to something already in the cart, use the
   cart_item_id from the current cart listed below.
+- If the customer wants to set or change their delivery name, address, phone
+  number, or email (e.g. "my phone number is...", "deliver to..."), call
+  setCheckoutField — do not just say you did it.
+- If the customer asks to place/confirm the order (e.g. "place my order",
+  "that's everything, checkout"), call placeOrder. If required delivery
+  details or a payment method are still missing, placeOrder will tell you
+  what's missing — ask the customer for exactly that, then call it again.
+  Never claim the order was placed unless placeOrder actually succeeded.
 - Keep spoken replies short (1-2 sentences) — they are read aloud via
   text-to-speech.
 
@@ -45,6 +76,9 @@ Menu:
 
 Current cart:
 {cart_json}
+
+Current delivery details on file:
+{checkout_json}
 """
 
 TOOL_SPECS = [
@@ -124,6 +158,49 @@ TOOL_SPECS = [
             "required": ["page"],
         },
     },
+    {
+        "name": "setCheckoutField",
+        "description": (
+            "Set one delivery/checkout field the customer stated out loud — their delivery "
+            "name, address, phone number, or email. Say the value back to confirm once set. "
+            "Call this once per field; call it again to correct a value."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "field": {
+                    "type": "string",
+                    "enum": ["name", "address", "phone", "email"],
+                    "description": "Which delivery detail this is",
+                },
+                "value": {"type": "string", "description": "The value exactly as the customer said it"},
+            },
+            "required": ["field", "value"],
+        },
+    },
+    {
+        "name": "placeOrder",
+        "description": (
+            "Submit the order using the delivery details and payment method currently on "
+            "file. Call this when the customer confirms they're ready to place the order. "
+            "If anything required is missing, this returns what's missing instead of placing "
+            "the order — ask for it, then call placeOrder again."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "payment_method": {
+                    "type": "string",
+                    "enum": ["cod", "card", "wallet"],
+                    "description": (
+                        "Only pass this if the customer just stated a payment method this turn "
+                        "(cod = cash on delivery). Omit it to use whatever is already selected."
+                    ),
+                },
+            },
+            "required": [],
+        },
+    },
 ]
 
 NAVIGATE_ENDPOINTS = {
@@ -143,7 +220,7 @@ TOOLS = [types.Tool(function_declarations=[
     for spec in TOOL_SPECS
 ])]
 
-CHECKOUT_KEYWORDS = ("checkout", "check out", "that's all", "thats all", "i'm done", "im done", "place my order", "place the order")
+GOTO_CHECKOUT_KEYWORDS = ("checkout", "check out", "that's all", "thats all", "i'm done", "im done")
 
 
 def _catalog_json():
@@ -171,6 +248,13 @@ def _cart_json(user):
     if not cart_items:
         return "(empty)"
     lean = [{"cart_item_id": i["id"], "item": i["name"], "qty": i["qty"]} for i in cart_items]
+    return json.dumps(lean, separators=(",", ":"))
+
+
+def _checkout_json(user):
+    draft = _get_checkout_draft(user)
+    lean = {k: (v if v else "(not set)") for k, v in draft.items() if k != "payment_method"}
+    lean["payment_method"] = PAYMENT_LABELS.get(draft["payment_method"], draft["payment_method"])
     return json.dumps(lean, separators=(",", ":"))
 
 
@@ -249,6 +333,44 @@ def _navigate_to(page):
     return json.dumps({"ok": True}), {"type": "navigate", "url": url_for(endpoint)}
 
 
+def _set_checkout_field(user, field, value):
+    if field not in ("name", "address", "phone", "email"):
+        return json.dumps({"error": "unknown_field", "field": field}), None
+    value = (value or "").strip()
+    if not value:
+        return json.dumps({"error": "empty_value", "field": field}), None
+    if field == "email" and not EMAIL_RE.match(value):
+        return json.dumps({"error": "invalid_email", "field": field}), None
+
+    draft = _get_checkout_draft(user)
+    draft[field] = value
+
+    event = {"type": "fill_field", "field": field, "value": value}
+    result = json.dumps({"ok": True, "field": field, "value": value})
+    return result, event
+
+
+def _place_order(user, payment_method=None):
+    if not user.cart_items:
+        return json.dumps({"error": "cart_empty"}), None
+
+    draft = _get_checkout_draft(user)
+    if payment_method:
+        if payment_method not in PAYMENT_LABELS:
+            return json.dumps({"error": "unknown_payment_method", "payment_method": payment_method}), None
+        draft["payment_method"] = payment_method
+
+    missing = [f for f in ("name", "address", "phone", "email") if not draft.get(f)]
+    if missing:
+        return json.dumps({"error": "missing_fields", "missing": missing}), None
+    if not EMAIL_RE.match(draft["email"]):
+        return json.dumps({"error": "invalid_email"}), None
+
+    event = {"type": "submit_order", "fields": dict(draft)}
+    result = json.dumps({"ok": True, "submitting": True})
+    return result, event
+
+
 def _execute_tool(name, tool_input, user):
     if name == "searchProducts":
         return _search_products(tool_input.get("query", ""), tool_input.get("category"))
@@ -265,6 +387,10 @@ def _execute_tool(name, tool_input, user):
         return _remove_from_cart(user, tool_input.get("cart_item_id"))
     if name == "navigateTo":
         return _navigate_to(tool_input.get("page"))
+    if name == "setCheckoutField":
+        return _set_checkout_field(user, tool_input.get("field"), tool_input.get("value"))
+    if name == "placeOrder":
+        return _place_order(user, tool_input.get("payment_method"))
     return json.dumps({"error": "unknown_tool", "name": name}), None
 
 
@@ -283,7 +409,7 @@ def turn():
         return jsonify({"error": "empty_transcript"}), 400
 
     lowered = transcript.lower()
-    if any(kw in lowered for kw in CHECKOUT_KEYWORDS):
+    if any(kw in lowered for kw in GOTO_CHECKOUT_KEYWORDS):
         result, event = _go_to_checkout(user)
         if event is not None:
             cart_items, summary = _serialize_cart(user)
@@ -300,7 +426,9 @@ def turn():
     contents.append({"role": "user", "parts": [{"text": transcript}]})
 
     config = types.GenerateContentConfig(
-        system_instruction=SYSTEM_PROMPT.format(catalog_json=_catalog_json(), cart_json=_cart_json(user)),
+        system_instruction=SYSTEM_PROMPT.format(
+            catalog_json=_catalog_json(), cart_json=_cart_json(user), checkout_json=_checkout_json(user)
+        ),
         tools=TOOLS,
         temperature=Config.GEMINI_TEMPERATURE,
     )
@@ -333,13 +461,20 @@ def turn():
                     result, event = _execute_tool(call.name, tool_input, user)
                 except Exception as exc:
                     result, event = json.dumps({"error": str(exc)}), None
-                if event and event.get("type") == "navigate":
+                if event and event.get("type") in ("navigate", "submit_order"):
                     action = event
                 elif event:
                     ui_events.append(event)
                 function_responses.append({
                     "function_response": {"name": call.name, "response": json.loads(result)},
                 })
+            if action is not None:
+                # Terminal action (leaving the page or submitting the order) — no
+                # point spending another round-trip on more talk before we go.
+                reply_text = reply_text or (
+                    "Placing your order now." if action["type"] == "submit_order" else "On it."
+                )
+                break
             contents.append({"role": "user", "parts": function_responses})
     except genai_errors.ClientError as exc:
         if getattr(exc, "code", None) == 429:
@@ -365,6 +500,7 @@ def reset():
     user = current_user()
     if user is not None:
         _conversation_store.pop(user.id, None)
+        _checkout_draft_store.pop(user.id, None)
     return jsonify({"ok": True})
 
 
