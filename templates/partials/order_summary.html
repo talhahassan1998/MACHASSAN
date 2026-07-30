@@ -1,5 +1,5 @@
-{% macro render(summary, show_button=True) %}
-<div class="rounded-3xl bg-machassan-light p-6 lg:sticky lg:top-24">
+{% macro render(summary, show_button=True, sticky=True) %}
+<div class="rounded-3xl bg-machassan-light p-6{% if sticky %} lg:sticky lg:top-24{% endif %}">
   <h3 class="text-lg font-bold text-gray-900 mb-4">Order Summary</h3>
   <div class="space-y-3 text-sm">
     <div class="flex justify-between text-gray-600">

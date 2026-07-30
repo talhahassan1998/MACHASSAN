@@ -43,8 +43,8 @@
       </div>
     </div>
 
-    <div class="order-1 lg:order-2">
-      {{ order_summary.render(summary, show_button=False) }}
+    <div class="order-1 lg:order-2 lg:sticky lg:top-24 self-start">
+      {{ order_summary.render(summary, show_button=False, sticky=False) }}
       <button type="submit"
               class="mt-4 w-full inline-flex items-center justify-center rounded-full bg-machassan-red text-white font-semibold px-6 py-4 hover:bg-red-700 transition-colors shadow-md hover:shadow-lg">
         Place Order
