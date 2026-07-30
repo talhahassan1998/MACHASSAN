@@ -33,7 +33,7 @@
           {% if item.notes %}
           <p class="text-sm text-gray-500 mt-0.5 italic">Note: {{ item.notes }}</p>
           {% endif %}
-          <p class="text-sm text-gray-500 mt-1">${{ "%.2f"|format(item.unit_price) }} each</p>
+          <p class="text-sm text-gray-500 mt-1">Rs {{ "%.2f"|format(item.unit_price) }} each</p>
         </div>
         <div class="flex items-center gap-3 border border-gray-200 rounded-full px-3 py-1.5 shrink-0">
           <form method="post" action="{{ url_for('cart_decrease', item_id=item.id) }}">
@@ -44,7 +44,7 @@
             <button type="submit" class="text-gray-600 hover:text-machassan-red font-bold text-lg leading-none">+</button>
           </form>
         </div>
-        <p class="font-bold text-gray-900 w-16 text-right shrink-0">${{ "%.2f"|format(item.line_total) }}</p>
+        <p class="font-bold text-gray-900 w-24 text-right shrink-0">Rs {{ "%.2f"|format(item.line_total) }}</p>
         <form method="post" action="{{ url_for('cart_remove', item_id=item.id) }}">
           <button type="submit" aria-label="Remove item" class="text-gray-400 hover:text-machassan-red shrink-0">
             <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">

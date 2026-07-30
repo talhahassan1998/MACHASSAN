@@ -51,13 +51,13 @@
             <p class="font-medium text-gray-900 truncate">{{ item.name }}</p>
             <p class="text-sm text-gray-500">Qty {{ item.qty }}</p>
           </div>
-          <p class="font-semibold text-gray-900">${{ "%.2f"|format(item.line_total) }}</p>
+          <p class="font-semibold text-gray-900">Rs {{ "%.2f"|format(item.line_total) }}</p>
         </div>
         {% endfor %}
       </div>
       <div class="border-t border-gray-300 mt-4 pt-4 flex justify-between">
         <span class="font-bold text-gray-900">Total</span>
-        <span class="font-bold text-machassan-red">${{ "%.2f"|format(summary.total) }}</span>
+        <span class="font-bold text-machassan-red">Rs {{ "%.2f"|format(summary.total) }}</span>
       </div>
     </div>
 

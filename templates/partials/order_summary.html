@@ -4,20 +4,20 @@
   <div class="space-y-3 text-sm">
     <div class="flex justify-between text-gray-600">
       <span>Subtotal</span>
-      <span data-summary-subtotal>${{ "%.2f"|format(summary.subtotal) }}</span>
+      <span data-summary-subtotal>Rs {{ "%.2f"|format(summary.subtotal) }}</span>
     </div>
     <div class="flex justify-between text-gray-600">
       <span>Delivery fee</span>
-      <span data-summary-delivery data-value="{{ summary.delivery_fee }}">${{ "%.2f"|format(summary.delivery_fee) }}</span>
+      <span data-summary-delivery data-value="{{ summary.delivery_fee }}">Rs {{ "%.2f"|format(summary.delivery_fee) }}</span>
     </div>
     <div class="flex justify-between text-gray-600">
       <span>Tax</span>
-      <span data-summary-tax>${{ "%.2f"|format(summary.tax) }}</span>
+      <span data-summary-tax>Rs {{ "%.2f"|format(summary.tax) }}</span>
     </div>
   </div>
   <div class="border-t border-gray-300 mt-4 pt-4 flex justify-between items-center">
     <span class="font-bold text-gray-900">Total</span>
-    <span class="font-bold text-xl text-machassan-red" data-summary-total>${{ "%.2f"|format(summary.total) }}</span>
+    <span class="font-bold text-xl text-machassan-red" data-summary-total>Rs {{ "%.2f"|format(summary.total) }}</span>
   </div>
   {% if show_button %}
   <a href="{{ url_for('checkout') }}"

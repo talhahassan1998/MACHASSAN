@@ -13,7 +13,7 @@
       <h3 class="font-semibold text-gray-900 pr-10">{{ product.name }}</h3>
     </a>
     <p class="text-sm text-gray-500 mt-1 line-clamp-1 pr-10">{{ product.description }}</p>
-    <p class="font-bold text-machassan-red mt-2">${{ "%.2f"|format(product.price) }}</p>
+    <p class="font-bold text-machassan-red mt-2">Rs {{ "%.2f"|format(product.price) }}</p>
     <a href="{{ url_for('product_detail', product_id=product.id) }}"
        aria-label="Add {{ product.name }} to cart"
        class="w-10 h-10 rounded-full bg-black text-white flex items-center justify-center hover:bg-machassan-red transition-colors absolute bottom-4 right-4">

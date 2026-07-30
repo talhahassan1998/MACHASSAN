@@ -34,7 +34,7 @@ class Config:
     SMTP_FROM_EMAIL = os.environ.get("SMTP_FROM_EMAIL", "")
 
     OTP_TTL_MINUTES = int(os.environ.get("OTP_TTL_MINUTES", "10"))
-    DELIVERY_FEE = float(os.environ.get("DELIVERY_FEE", "2.99"))
+    DELIVERY_FEE = float(os.environ.get("DELIVERY_FEE", "150.00"))
     TAX_RATE = float(os.environ.get("TAX_RATE", "0.08"))
 
     GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")

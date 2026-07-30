@@ -146,7 +146,7 @@ def send_order_confirmation_sms(phone, order):
         client.messages.create(
             to=phone,
             from_=Config.TWILIO_FROM_NUMBER,
-            body=f"Machassan order {order.order_number} confirmed! Total: ${_money(order.total)}.",
+            body=f"Machassan order {order.order_number} confirmed! Total: Rs {_money(order.total)}.",
         )
     except TwilioRestException as exc:
         raise NotificationError(f"Failed to send order confirmation SMS: {exc}") from exc
@@ -159,17 +159,17 @@ def send_order_confirmation_email(email, order):
         raise NotificationError("Email delivery is not configured.")
 
     items_plain = "\n".join(
-        f"  {item.qty} x {item.product_name} - ${_money(float(item.unit_price) * item.qty)}"
+        f"  {item.qty} x {item.product_name} - Rs {_money(float(item.unit_price) * item.qty)}"
         for item in order.items
     )
     plain_body = (
         f"Thanks for ordering with Machassan, {order.delivery_name}!\n\n"
         f"Order {order.order_number} is confirmed and on its way.\n\n"
         f"Items:\n{items_plain}\n\n"
-        f"Subtotal: ${_money(order.subtotal)}\n"
-        f"Delivery fee: ${_money(order.delivery_fee)}\n"
-        f"Tax: ${_money(order.tax)}\n"
-        f"Total: ${_money(order.total)}\n\n"
+        f"Subtotal: Rs {_money(order.subtotal)}\n"
+        f"Delivery fee: Rs {_money(order.delivery_fee)}\n"
+        f"Tax: Rs {_money(order.tax)}\n"
+        f"Total: Rs {_money(order.total)}\n\n"
         f"Delivering to: {order.delivery_address}\n"
         f"Payment method: {order.payment_method}\n\n"
         "We'll let you know as your order makes its way to you."
@@ -182,7 +182,7 @@ def send_order_confirmation_email(email, order):
             {item.qty} &times; {item.product_name}
           </td>
           <td style="padding:10px 0;color:{BRAND_DARK};font-size:14px;border-bottom:1px solid #eeeeee;text-align:right;">
-            ${_money(float(item.unit_price) * item.qty)}
+            Rs {_money(float(item.unit_price) * item.qty)}
           </td>
         </tr>"""
         for item in order.items
@@ -203,19 +203,19 @@ def send_order_confirmation_email(email, order):
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:24px;">
         <tr>
           <td style="padding:4px 0;color:#555555;font-size:13px;">Subtotal</td>
-          <td style="padding:4px 0;color:#555555;font-size:13px;text-align:right;">${_money(order.subtotal)}</td>
+          <td style="padding:4px 0;color:#555555;font-size:13px;text-align:right;">Rs {_money(order.subtotal)}</td>
         </tr>
         <tr>
           <td style="padding:4px 0;color:#555555;font-size:13px;">Delivery fee</td>
-          <td style="padding:4px 0;color:#555555;font-size:13px;text-align:right;">${_money(order.delivery_fee)}</td>
+          <td style="padding:4px 0;color:#555555;font-size:13px;text-align:right;">Rs {_money(order.delivery_fee)}</td>
         </tr>
         <tr>
           <td style="padding:4px 0;color:#555555;font-size:13px;">Tax</td>
-          <td style="padding:4px 0;color:#555555;font-size:13px;text-align:right;">${_money(order.tax)}</td>
+          <td style="padding:4px 0;color:#555555;font-size:13px;text-align:right;">Rs {_money(order.tax)}</td>
         </tr>
         <tr>
           <td style="padding:10px 0 0 0;color:{BRAND_DARK};font-size:16px;font-weight:bold;border-top:1px solid #eeeeee;">Total</td>
-          <td style="padding:10px 0 0 0;color:{BRAND_DARK};font-size:16px;font-weight:bold;text-align:right;border-top:1px solid #eeeeee;">${_money(order.total)}</td>
+          <td style="padding:10px 0 0 0;color:{BRAND_DARK};font-size:16px;font-weight:bold;text-align:right;border-top:1px solid #eeeeee;">Rs {_money(order.total)}</td>
         </tr>
       </table>
       <div style="background-color:#f4f4f5;border-radius:10px;padding:14px 18px;">

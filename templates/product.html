@@ -29,7 +29,7 @@
         <span class="font-semibold text-gray-900">{{ product.rating }}</span>
         <span>rating</span>
       </div>
-      <p class="text-2xl font-bold text-machassan-red mt-4">${{ "%.2f"|format(product.price) }}</p>
+      <p class="text-2xl font-bold text-machassan-red mt-4">Rs {{ "%.2f"|format(product.price) }}</p>
       <p class="text-gray-600 mt-4 leading-relaxed">{{ product.long_description }}</p>
 
       <form action="{{ url_for('cart_add', product_id=product.id) }}" method="post" class="mt-8 space-y-8">
@@ -44,7 +44,7 @@
               <input type="radio" name="size" id="size-{{ loop.index }}" value="{{ size.label }}" class="peer hidden" {% if loop.first %}checked{% endif %}>
               <label for="size-{{ loop.index }}"
                      class="cursor-pointer rounded-full border-2 border-gray-200 px-5 py-2.5 text-sm font-semibold text-gray-700 peer-checked:border-machassan-red peer-checked:bg-machassan-red peer-checked:text-white transition-colors">
-                {{ size.label }}{% if size.delta %} (+${{ "%.2f"|format(size.delta) }}){% endif %}
+                {{ size.label }}{% if size.delta %} (+Rs {{ "%.2f"|format(size.delta) }}){% endif %}
               </label>
             </div>
             {% endfor %}
@@ -62,7 +62,7 @@
                 <input type="checkbox" name="extras" value="{{ extra.label }}" class="w-4 h-4 rounded text-machassan-red focus:ring-machassan-red">
                 <span class="text-gray-700">{{ extra.label }}</span>
               </span>
-              <span class="text-sm font-semibold text-gray-900">+${{ "%.2f"|format(extra.price) }}</span>
+              <span class="text-sm font-semibold text-gray-900">+Rs {{ "%.2f"|format(extra.price) }}</span>
             </label>
             {% endfor %}
           </div>
@@ -80,7 +80,7 @@
         </div>
 
         <button type="submit" class="w-full inline-flex items-center justify-center rounded-full bg-machassan-red text-white font-semibold px-6 py-4 hover:bg-red-700 transition-colors shadow-md hover:shadow-lg">
-          Add to Cart — ${{ "%.2f"|format(product.price) }}
+          Add to Cart — Rs {{ "%.2f"|format(product.price) }}
         </button>
       </form>
     </div>

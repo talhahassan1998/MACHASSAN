@@ -52,7 +52,7 @@
               <td class="px-5 py-4 font-medium text-gray-900 whitespace-nowrap">{{ order.id }}</td>
               <td class="px-5 py-4 text-gray-600 whitespace-nowrap">{{ order.date }}</td>
               <td class="px-5 py-4 text-gray-600">{{ order.items_summary }}</td>
-              <td class="px-5 py-4 font-semibold text-gray-900 whitespace-nowrap">${{ "%.2f"|format(order.total) }}</td>
+              <td class="px-5 py-4 font-semibold text-gray-900 whitespace-nowrap">Rs {{ "%.2f"|format(order.total) }}</td>
               <td class="px-5 py-4 whitespace-nowrap">
                 <span class="inline-block rounded-full px-3 py-1 text-xs font-semibold {{ order.status_classes }}">{{ order.status }}</span>
               </td>
@@ -71,7 +71,7 @@
           </div>
           <p class="text-sm text-gray-500 mt-1">{{ order.date }}</p>
           <p class="text-sm text-gray-600 mt-2">{{ order.items_summary }}</p>
-          <p class="font-bold text-gray-900 mt-2">${{ "%.2f"|format(order.total) }}</p>
+          <p class="font-bold text-gray-900 mt-2">Rs {{ "%.2f"|format(order.total) }}</p>
         </div>
         {% endfor %}
       </div>
